@@ -78,4 +78,12 @@ python3 app.py
 | `mac/` | The Mac app (Swift), its icon and build script |
 | `desktop/` | Windows and Linux packaging |
 
+## License
+
+Copyright © 2026 Jazz Calls Home.
+
+Jazz's Clip Finder is free software under the [GNU General Public License v3.0](LICENSE): you can use it,
+study it, change it and share it, including changed versions, as long as what you share is also under the
+GPL with its source code available. It comes with no warranty.
+
 Made by Jazz Calls Home with Claude. The DotGothic16 font is used under the [SIL Open Font License](assets/DotGothic16-OFL.txt).
