@@ -87,7 +87,11 @@ jobs:
           path: out
           merge-multiple: true
       - run: |
-          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" \
-            --title "Jazz's Clip Finder ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" \
+              --title "Jazz's Clip Finder ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
