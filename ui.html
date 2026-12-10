@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jazz's Clip Finder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "DotGothic16"; src: url("/assets/DotGothic16-Regular.ttf"); }
+:root {
+  --bg: #0c0c0d; --panel: #151517; --panel2: #1d1d20; --line: #2a2a2e; --ink: #f2f0f1; --muted: #96949b;
+  --pink: #ffb3d4; --yellow: #fff1a6; --neon: #39ff88;
+  --pink-soft: rgba(255,179,212,.10); --yellow-soft: rgba(255,241,166,.10); --neon-soft: rgba(57,255,136,.10);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 14px 28px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--line); background: rgba(12,12,13,.92); backdrop-filter: blur(8px); }
+h1 { margin: 0; font: 26px/1 "DotGothic16", monospace; letter-spacing: 2px; white-space: nowrap; font-weight: normal; color: var(--pink); text-shadow: 0 0 10px rgba(255,179,212,.35); }
+h1 span { color: var(--yellow); }
+.tabs { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+.tabs button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 500; }
+.tabs button:hover { color: var(--ink); border: 0; }
+.tabs button[aria-selected="true"] { background: var(--pink-soft); color: var(--pink); box-shadow: inset 0 0 0 1px rgba(255,179,212,.35); }
+.head-right { margin-left: auto; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 24px 28px 56px; display: flex; flex-direction: column; gap: 16px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 500;
+  background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; }
+.pill.ok { color: var(--neon); } .pill.warn { color: var(--yellow); } .pill.busy { color: var(--pink); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; justify-content: space-between;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(255,179,212,.09), transparent 55%), var(--panel); }
+.hero h3 { margin: 0; font-size: 19px; }
+.hero p { margin: 6px 0 0; color: var(--muted); max-width: 560px; }
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 9px 16px; white-space: nowrap; }
+button:hover { border-color: #46464c; }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: linear-gradient(135deg, var(--pink), var(--yellow)); border: 0; color: #141414; font-weight: 700; }
+button.big { font-size: 16px; padding: 13px 26px; border-radius: 12px; }
+button.small { padding: 5px 11px; font-size: 13px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.bar { height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; margin: 12px 0 4px; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--yellow)); transition: width .4s; }
+.badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.badge.running, .badge.queued { border-color: rgba(255,179,212,.4); background: var(--pink-soft); color: var(--pink); }
+.badge.done { border-color: rgba(57,255,136,.35); background: var(--neon-soft); color: var(--neon); }
+.badge.error, .badge.cancelled { border-color: rgba(255,241,166,.4); background: var(--yellow-soft); color: var(--yellow); }
+.job-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.job-head h3 { margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.job-head .actions { margin-left: auto; display: flex; gap: 8px; }
+.job .msg { color: var(--muted); font-size: 13px; }
+.job .msg.err { color: var(--yellow); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+.grid:empty { display: none; }
+.clip .media { position: relative; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); cursor: pointer; }
+.clip .media:hover { border-color: rgba(255,179,212,.5); }
+.clip video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.clip .time { position: absolute; top: 8px; left: 8px; background: rgba(12,12,13,.72); padding: 2px 8px; border-radius: 999px; font-size: 12px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.clip .foot { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+.clip .foot .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
+.icon { background: none; border: 1px solid transparent; color: var(--muted); padding: 3px 8px; font-size: 12.5px; border-radius: 8px; }
+.icon:hover { color: var(--ink); border-color: var(--line); background: var(--panel2); }
+.empty { text-align: center; padding: 44px 20px; color: var(--muted); }
+.empty b { display: block; color: var(--ink); font-size: 17px; margin-bottom: 6px; font-weight: 600; }
+.set { display: grid; grid-template-columns: 220px 1fr; gap: 10px 20px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+.set:first-of-type { border-top: 0; padding-top: 0; }
+.set > div:first-child b { display: block; font-weight: 600; }
+.set > div:first-child span { color: var(--muted); font-size: 13px; }
+@media (max-width: 700px) { .set { grid-template-columns: 1fr; } }
+.switch { position: relative; width: 42px; height: 24px; flex: none; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); padding: 0; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: .15s; }
+.switch[aria-checked="true"] { background: var(--neon-soft); border-color: rgba(57,255,136,.5); }
+.switch[aria-checked="true"]::after { left: 20px; background: var(--neon); }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles button { padding: 4px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); }
+.toggles button[aria-pressed="true"] { border-color: rgba(255,179,212,.45); background: var(--pink-soft); color: var(--pink); }
+input[type=number] { width: 80px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+input[type=range] { width: 260px; accent-color: #ffb3d4; vertical-align: middle; }
+.scale { display: flex; justify-content: space-between; width: 260px; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.path { font-size: 13px; color: var(--muted); word-break: break-all; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--yellow); color: var(--yellow);
+  padding: 10px 18px; border-radius: 12px; display: none; z-index: 9; max-width: 90vw; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Jazz's</span> Clip Finder</h1>
+  <div class="tabs" role="tablist" id="tabs">
+    <button data-tab="clips" aria-selected="true">Clips</button>
+    <button data-tab="settings" aria-selected="false">Settings</button>
+  </div>
+  <div class="head-right row"><span id="status"></span>
+    <button class="small" id="quit" style="display:none" onclick="quitApp()">Quit</button></div>
+</header>
+
+<div class="wrap" id="tab-clips">
+  <div class="card hero">
+    <div>
+      <h3>Find the best shots</h3>
+      <p>Pick footage and Clip Finder watches all of it, then saves the most striking moments as short clips. It skips dull, dark, blurry and shaky bits, and anything that looks like a clip it already saved.</p>
+    </div>
+    <div class="row">
+      <button onclick="pick('folder')">Scan a folder…</button>
+      <button class="primary big" onclick="pick('videos')">Choose videos…</button>
+    </div>
+  </div>
+  <div id="jobs"></div>
+  <div class="row" id="clearRow" style="justify-content:flex-end; display:none"><button class="small" onclick="post('/api/clear')">Clear finished</button></div>
+</div>
+
+<div class="wrap" id="tab-settings" style="display:none">
+  <div class="card" id="settingsCard"></div>
+  <div class="muted small" style="padding:0 4px">Changes apply to the next videos you add. Settings are kept on this Mac.</div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clock = t => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+const fileUrl = p => "/file?p=" + encodeURIComponent(p);
+const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.clipfinder;
+let S = null;
+
+async function post(path, body) {
+  let r = {};
+  try { r = await (await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})})).json(); } catch (e) {}
+  if (r.error) toast(r.error);
+  refresh();
+  return r;
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 5000); }
+
+// tabs
+for (const b of $("tabs").children) b.onclick = () => {
+  for (const x of $("tabs").children) x.setAttribute("aria-selected", x === b);
+  $("tab-clips").style.display = b.dataset.tab === "clips" ? "" : "none";
+  $("tab-settings").style.display = b.dataset.tab === "settings" ? "" : "none";
+};
+
+// file choosers: the Mac app's own, the Windows window's own, or (in a browser) the engine shows this computer's
+async function pick(kind) {
+  if (native) return native.postMessage({action: "pick", kind});
+  if (window.pywebview && window.pywebview.api) {
+    try { return window.clipFinderPicked(kind, await window.pywebview.api.pick(kind)); } catch (e) {}
+  }
+  const r = await post("/api/pick", {kind});
+  if (kind === "output" && r.path) saveSettings({out_root: r.path});
+}
+window.clipFinderPicked = (kind, paths) => {
+  if (!paths || !paths.length) return;
+  if (kind === "output") saveSettings({out_root: paths[0]});
+  else post("/api/add", {paths});
+};
+function reveal(path) { native ? native.postMessage({action: "reveal", path}) : post("/api/reveal", {path}); }
+function trash(path) { native ? native.postMessage({action: "trash", path}) : post("/api/trash", {path}); }
+window.clipFinderTrashed = path => post("/api/forget", {path});
+async function quitApp() {
+  if (S.busy && !confirm("Clip Finder is still working. Quitting stops the video it's on; clips it already saved stay saved. Quit anyway?")) return;
+  try { await fetch("/api/quit", {method: "POST"}); } catch (e) {}
+  clearTimeout(timer);
+  document.body.innerHTML = `<div class="wrap"><div class="card hero"><div><h3>Clip Finder has stopped</h3><p>You can close this tab. Open Clip Finder again whenever you need it.</p></div></div></div>`;
+}
+
+// settings
+async function saveSettings(change) {
+  const r = await post("/api/settings", Object.assign({}, S.settings, change));
+  if (r.settings) { S.settings = r.settings; renderSettings(); }
+}
+function renderSettings() {
+  const s = S.settings;
+  const lens = [[4, 6], [3, 5], [5, 8], [6, 10]];
+  $("settingsCard").innerHTML = `
+    <div class="set"><div><b>Clip length</b><span>Each clip is somewhere in this range, depending on the shot.</span></div>
+      <div><div class="toggles">${lens.map(([a, b]) => `<button aria-pressed="${a === s.min_len && b === s.max_len}" onclick="saveSettings({min_len:${a},max_len:${b}})">${a}–${b} s</button>`).join("")}</div>
+      <div class="row small muted" style="margin-top:10px">or from <input type="number" min="1" max="30" step="0.5" value="${s.min_len}" onchange="saveSettings({min_len:+this.value})">
+        to <input type="number" min="1" max="30" step="0.5" value="${s.max_len}" onchange="saveSettings({max_len:+this.value})"> seconds</div></div></div>
+    <div class="set"><div><b>Variety</b><span>How different each clip has to look from the ones already picked.</span></div>
+      <div><input type="range" min="0" max="1" step="0.05" value="${s.variety}" onchange="saveSettings({variety:+this.value})">
+      <div class="scale"><span>More clips</span><span>Only very different</span></div></div></div>
+    <div class="set"><div><b>Most clips per video</b><span>Leave blank to get as many as it can find.</span></div>
+      <div><input type="number" min="0" placeholder="all" value="${s.max_clips || ""}" onchange="saveSettings({max_clips:+this.value||0})"></div></div>
+    <div class="set"><div><b>Quality</b><span>Higher keeps more detail and makes bigger files.</span></div>
+      <div class="toggles">${[["high", "High"], ["medium", "Medium"], ["small", "Small files"]].map(([k, t]) => `<button aria-pressed="${s.quality === k}" onclick="saveSettings({quality:'${k}'})">${t}</button>`).join("")}</div></div>
+    <div class="set"><div><b>Keep sound</b><span>Off saves silent clips.</span></div>
+      <div><button class="switch" role="switch" aria-checked="${s.audio}" aria-label="Keep sound" onclick="saveSettings({audio:${!s.audio}})"></button></div></div>
+    <div class="set"><div><b>Cuts inside a clip</b><span>Only used when a video is mostly quick cuts, as animation often is. Otherwise every clip is one continuous shot.</span></div>
+      <div><button class="switch" role="switch" aria-checked="${s.allow_cross_cuts}" aria-label="Allow cuts inside a clip" onclick="saveSettings({allow_cross_cuts:${!s.allow_cross_cuts}})"></button></div></div>
+    <div class="set"><div><b>Save clips to</b><span>Each video gets its own “… clips” folder.</span></div>
+      <div><div class="path">${s.out_root ? esc(s.out_root) : "Next to each video"}</div>
+      <div class="row" style="margin-top:8px"><button class="small" onclick="pick('output')">Choose folder…</button>
+      ${s.out_root ? `<button class="small" onclick="saveSettings({out_root:null})">Next to each video</button>` : ""}</div></div></div>`;
+}
+
+// clips
+const rendered = {};  // job id -> {el, clips:Set, sig}
+function renderJobs() {
+  const box = $("jobs"), jobs = S.jobs;
+  if (!jobs.length) {
+    if (!box.querySelector(".empty")) box.innerHTML = `<div class="card empty"><b>No footage yet</b>Choose some videos, or a whole folder, and the clips appear here as they're saved.</div>`;
+    for (const k in rendered) delete rendered[k];
+  } else if (box.querySelector(".empty")) box.innerHTML = "";
+  const ids = new Set(jobs.map(j => j.id));
+  for (const k in rendered) if (!ids.has(k)) { rendered[k].el.remove(); delete rendered[k]; }
+  for (const j of jobs) {
+    let r = rendered[j.id];
+    if (!r) {
+      const el = document.createElement("div");
+      el.className = "card job";
+      el.style.marginBottom = "16px";
+      el.innerHTML = `<div class="job-head"><h3></h3><span class="badge"></span><div class="actions"></div></div>
+        <div class="bar"><i></i></div><div class="msg"></div><div class="grid"></div>`;
+      el.querySelector("h3").textContent = j.name;
+      el.querySelector("h3").title = j.path;
+      box.append(el);
+      r = rendered[j.id] = {el, clips: new Set(), sig: ""};
+    }
+    const working = j.status === "running" || j.status === "queued";
+    const badge = r.el.querySelector(".badge");
+    badge.className = "badge " + j.status;
+    badge.textContent = {queued: "Waiting", running: Math.round(j.progress * 100) + "%", done: j.clips.length + " clip" + (j.clips.length === 1 ? "" : "s"), cancelled: "Stopped", error: "Problem"}[j.status] || j.status;
+    const msg = r.el.querySelector(".msg");
+    msg.textContent = j.error ? j.message + ": " + j.error : (working || !j.clips.length ? j.message : "");
+    msg.className = "msg" + (j.error ? " err" : "");
+    msg.style.display = msg.textContent ? "" : "none";
+    r.el.querySelector(".bar").style.display = working ? "" : "none";
+    r.el.querySelector(".bar i").style.width = (j.progress * 100).toFixed(1) + "%";
+    const sig = j.status + "|" + (j.out_dir || "");
+    if (sig !== r.sig) {
+      r.sig = sig;
+      const act = r.el.querySelector(".actions");
+      act.innerHTML = "";
+      if (working) { const b = document.createElement("button"); b.className = "small"; b.textContent = j.status === "queued" ? "Remove" : "Stop";
+        b.onclick = () => post("/api/cancel", {id: j.id}); act.append(b); }
+      if (j.out_dir) { const b = document.createElement("button"); b.className = "small"; b.textContent = "Open folder";
+        b.onclick = () => reveal(j.out_dir); act.append(b); }
+    }
+    const grid = r.el.querySelector(".grid");
+    const live = new Set(j.clips.map(x => x.path));
+    for (const card of [...grid.children]) if (!live.has(card.dataset.path)) { card.remove(); r.clips.delete(card.dataset.path); }
+    for (const clip of j.clips) {
+      if (r.clips.has(clip.path)) continue;
+      r.clips.add(clip.path);
+      const card = document.createElement("div");
+      card.className = "clip"; card.dataset.path = clip.path;
+      card.innerHTML = `<div class="media"><video muted loop playsinline preload="none" poster="${fileUrl(clip.thumb)}"></video>
+          <div class="time">${clock(clip.start)} · ${clip.duration.toFixed(1)} s</div></div>
+        <div class="foot"><span class="name" title="${esc(clip.name)}">${esc(clip.name)}</span>
+          <button class="icon">Show</button><button class="icon">Trash</button></div>`;
+      const v = card.querySelector("video"), media = card.querySelector(".media");
+      // load the video only when hovered, and drop it after, so a big grid stays light
+      media.onmouseenter = () => { if (!v.src) v.src = fileUrl(clip.path); v.play().catch(() => {}); };
+      media.onmouseleave = () => v.pause();
+      media.onclick = () => reveal(clip.path);
+      media.title = "Hover to play, click to show where it is";
+      const [show, del] = card.querySelectorAll(".icon");
+      show.onclick = () => reveal(clip.path);
+      del.onclick = () => trash(clip.path);
+      grid.append(card);
+    }
+  }
+  $("clearRow").style.display = jobs.some(j => !["queued", "running"].includes(j.status)) ? "flex" : "none";
+  const running = jobs.find(j => j.status === "running"), waiting = jobs.filter(j => j.status === "queued").length;
+  $("quit").style.display = S.can_quit ? "" : "none";
+  $("status").innerHTML = running ? `<span class="pill busy">Working${waiting ? " · " + waiting + " waiting" : ""}</span>`
+    : `<span class="pill ok">Ready</span>`;
+}
+
+let timer, first = true;
+async function refresh() {
+  clearTimeout(timer);
+  try {
+    S = await (await fetch("/api/status")).json();
+    if (first) { first = false; renderSettings(); }
+    renderJobs();
+  } catch (e) {}
+  timer = setTimeout(refresh, S && S.busy ? 700 : 2500);
+}
+refresh();
+</script>
+</body>
+</html>

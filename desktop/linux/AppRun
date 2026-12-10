@@ -1,0 +1,4 @@
+#!/bin/sh
+# Starts Jazz's Clip Finder from inside the AppImage. It opens in your web browser.
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/lib/clipfinder/ClipFinder" "$@"

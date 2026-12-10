@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Jazz's Clip Finder
+Comment=Pulls the most striking 4-6 second shots out of your footage
+Exec=ClipFinder %F
+Icon=jazzs-clip-finder
+Categories=AudioVideo;Video;
+Terminal=false
