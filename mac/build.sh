@@ -24,7 +24,7 @@ case "$ARCH" in
   x86_64) TRIPLE="x86_64-apple-darwin";  WHEEL_PLAT="macosx_13_0_x86_64"; SWIFT_TARGET="x86_64-apple-macos13.0" ;;
   *) echo "ARCH must be arm64 or x86_64"; exit 1 ;;
 esac
-echo "Building $NAME for $ARCH…"
+echo "Building $NAME for ${ARCH}…"
 rm -rf "$OUT"
 mkdir -p "$OUT" "$CACHE"
 RES="$APP/Contents/Resources"
